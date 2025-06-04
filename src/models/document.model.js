@@ -12,6 +12,22 @@ const documentSchema = new mongoose.Schema({
       role: { type: String, enum: ['editor', 'viewer'] },
     },
   ],
+  auditTrail: [
+    {
+      user: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+      action: { type: String, enum: ['viewed', 'edited'] },
+      timestamp: { type: Date, default: Date.now }
+    }
+  ],
+  versions: [
+    {
+      version: { type: Number },
+      content: { type: String },
+      editedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+      timestamp: { type: Date, default: Date.now },
+      blockchainHash: { type: String }
+    }
+  ],
 }, { timestamps: true });
 
 module.exports = mongoose.model('Document', documentSchema);

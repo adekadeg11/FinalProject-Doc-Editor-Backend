@@ -7,11 +7,18 @@ const PINATA_API_KEY = process.env.PINATA_API_KEY;
 const PINATA_SECRET_API_KEY = process.env.PINATA_SECRET_API_KEY;
 
 async function uploadToPinata(content, fileName = 'document.txt') {
-  const formData = new FormData();
-  const tempPath = path.join(__dirname, '../../temp', fileName);
+  const tempDir = path.join(__dirname, '../../temp'); // Just the directory
+  const tempPath = path.join(tempDir, fileName);      // Full file path
 
+  // ✅ Ensure the directory exists
+  if (!fs.existsSync(tempDir)) {
+    fs.mkdirSync(tempDir, { recursive: true });
+  }
+
+  // ✅ Write content to a file
   fs.writeFileSync(tempPath, content);
 
+  const formData = new FormData();
   formData.append('file', fs.createReadStream(tempPath));
 
   const response = await axios.post('https://api.pinata.cloud/pinning/pinFileToIPFS', formData, {
@@ -23,9 +30,20 @@ async function uploadToPinata(content, fileName = 'document.txt') {
     },
   });
 
-  fs.unlinkSync(tempPath); // Clean up temp file
+  // ✅ Clean up
+  fs.unlinkSync(tempPath);
 
   return response.data.IpfsHash;
 }
 
-module.exports = { uploadToPinata };
+async function fetchFromIPFS(ipfsHash) {
+  try {
+    const url = `https://gateway.pinata.cloud/ipfs/${ipfsHash}`;
+    const response = await axios.get(url, { responseType: 'text' });
+    return response.data;
+  } catch (error) {
+    throw new Error(`Failed to fetch from IPFS: ${error.message}`);
+  }
+}
+
+module.exports = { uploadToPinata, fetchFromIPFS, };

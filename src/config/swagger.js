@@ -24,7 +24,7 @@ const options = {
     },
     security: [{ bearerAuth: [] }],
   },
-  apis: ['./src/routes/*.js'], // <-- points to where JSDoc comments live
+  apis: ['./src/routes/*.js', './src/config/swaggerSchemas.js'], // <-- points to where JSDoc comments live
 };
 
 const swaggerSpec = swaggerJSDoc(options);
