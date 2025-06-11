@@ -3,10 +3,8 @@
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
-    "start": "node src/start-both.js",
-    "start:api": "node src/app.js",
-    "start:yjs": "npx y-websocket --port 1234",
-    "dev": "concurrently \"npm run start:api\" \"npm run start:yjs\"",
+    "start": "node server.js",
+    "dev": "node src/app.js",
     "build": "echo 'No build needed'"
   },
   "keywords": [],
