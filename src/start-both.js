@@ -6,7 +6,7 @@ const appPath = path.join(__dirname, 'app.js');
 fork(appPath);
 
 // Start y-websocket server
-spawn('npx', ['y-websocket', '--port', '1234'], {
+spawn('npx', ['y-websocket', '--port', '5000'], {
   stdio: 'inherit',
   shell: true,
 });
