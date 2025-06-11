@@ -1,10 +1,12 @@
 const { fork, spawn } = require('child_process');
+const path = require('path');
 
-// Start your API server
-fork('./app.js'); // Adjust path if needed
+// Use an absolute path relative to the current file
+const appPath = path.join(__dirname, 'app.js');
+fork(appPath);
 
-// Start the Yjs websocket server via npx
-const yjs = spawn('npx', ['y-websocket', '--port', '1234'], {
+// Start y-websocket server
+spawn('npx', ['y-websocket', '--port', '1234'], {
   stdio: 'inherit',
-  shell: true
+  shell: true,
 });
