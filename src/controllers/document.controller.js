@@ -1,6 +1,9 @@
 const Document = require('../models/document.model');
+const User = require('../models/user.model');
+const mongoose = require('mongoose');
 const { uploadToPinata } = require('../services/pinata.service');
 const { fetchFromIPFS } = require('../services/pinata.service');
+const jsdiff = require('diff');
 
 exports.createDocument = async (req, res) => {
   try {
@@ -128,7 +131,7 @@ exports.getDocumentById = async (req, res) => {
 
     const hasAccess = isOwner || permissionEntry;
     if (!hasAccess) return res.status(403).json({ message: 'Access denied' });
-
+    
     const ipfsContent = await fetchFromIPFS(doc.blockchainHash);
     const isAuthentic = ipfsContent.trim() === doc.content.trim();
 
@@ -149,12 +152,13 @@ exports.getDocumentById = async (req, res) => {
   }
 };
 
-// Get all documents owned or shared with the user
+// Get all documents owned or shared with the user 
 exports.getDocuments = async (req, res) => {
   try {
     const userId = req.user.id;
 
     const docs = await Document.find({
+      isMainBranch: true,
       $or: [
         { owner: userId },
         { 'permissions.user': userId }
@@ -169,13 +173,17 @@ exports.getDocuments = async (req, res) => {
 
 exports.addPermission = async (req, res) => {
   const { id } = req.params;
-  const { userId, role } = req.body;
+  const { email, role } = req.body;
+
+  console.log("email", email);
+
+  const user = await User.findOne({ email: email });
 
   if (!['editor', 'viewer'].includes(role)) {
     return res.status(400).json({ message: 'Invalid role provided.' });
   }
 
-  if (!mongoose.Types.ObjectId.isValid(userId)) {
+  if (!mongoose.Types.ObjectId.isValid(user._id)) {
     return res.status(400).json({ message: 'Invalid user ID' });
   }
 
@@ -190,14 +198,14 @@ exports.addPermission = async (req, res) => {
 
     // Check for existing permission
     const alreadyExists = document.permissions.some(
-      (perm) => perm.user.toString() === userId && perm.role === role
+      (perm) => perm.user.toString() === user._id && perm.role === role
     );
     if (alreadyExists) {
       return res.status(400).json({ message: 'User already has this permission' });
     }
 
     // Add permission
-    document.permissions.push({ user: userId, role });
+    document.permissions.push({ user: user._id, role });
     await document.save();
 
     return res.status(200).json({ message: `Permission added: ${role}` });
@@ -307,6 +315,94 @@ exports.getDocumentVersions = async (req, res) => {
     res.status(200).json({ versions: doc.versions });
   } catch (err) {
     res.status(500).json({ message: 'Error fetching versions', error: err.message });
+  }
+};
+
+exports.createBranch = async (req, res) => {
+  const { branchName } = req.body;
+  const baseDocId = req.params.id;
+  const userId = req.user.id;
+
+  try {
+    const baseDoc = await Document.findById(baseDocId);
+    if (!baseDoc) return res.status(404).json({ message: 'Base document not found' });
+
+    if (!branchName) {
+      return res.status(400).json({ message: 'Invalid branch name. Branch name is required.' });
+    }
+
+    const existingBranch = await Document.findOne({
+      baseDocument: baseDoc._id,
+      branchName: { $regex: new RegExp(`^${branchName}$`, 'i') }, // case-insensitive match
+    });
+
+    if (existingBranch) {
+      return res.status(400).json({
+        message: 'branch name already exists.',
+      });
+    }
+
+    const isOwnerOrEditor = baseDoc.owner.equals(userId) || baseDoc.permissions.some(p => p.user.equals(userId) && p.role === 'editor');
+    if (!isOwnerOrEditor) return res.status(403).json({ message: 'Not authorized to branch this document' });
+
+    const newBranch = new Document({
+      title: `${baseDoc.title} [${branchName}]`,
+      content: baseDoc.content,
+      owner: userId,
+      version: 1,
+      baseDocument: baseDoc._id,
+      branchName,
+      isMainBranch: false,
+      permissions: baseDoc.permissions, // inherit permissions
+    });
+
+    await newBranch.save();
+
+    res.status(201).json({ message: 'Branch created', branch: newBranch });
+  } catch (err) {
+    res.status(500).json({ message: 'Error creating branch', error: err.message });
+  }
+};
+
+exports.mergeBranch = async (req, res) => {
+  const targetDocId = req.params.id;
+  const { branchId } = req.body;
+  const userId = req.user.id;
+
+  try {
+    const targetDoc = await Document.findById(targetDocId);
+    const branchDoc = await Document.findById(branchId);
+
+    if (!targetDoc || !branchDoc)
+      return res.status(404).json({ message: 'Target or branch document not found' });
+
+    const isOwner = targetDoc.owner.equals(userId);
+    if (!isOwner) return res.status(403).json({ message: 'Only owner can merge' });
+
+    if (!branchDoc.baseDocument.equals(targetDoc._id))
+      return res.status(400).json({ message: 'Branch does not originate from target document' });
+
+    const diff = jsdiff.diffWords(targetDoc.content, branchDoc.content);
+
+    // Auto-merge: naive version — overwrite content for now
+    targetDoc.content = branchDoc.content;
+    targetDoc.version += 1;
+    await targetDoc.save();
+
+    res.status(200).json({ message: 'Merge successful', diff });
+  } catch (err) {
+    res.status(500).json({ message: 'Error during merge', error: err.message });
+  }
+};
+
+exports.getBranches = async (req, res) => {
+  const baseDocId = req.params.id;
+
+  try {
+    const branches = await Document.find({ baseDocument: baseDocId });
+    res.status(200).json({ branches });
+  } catch (err) {
+    res.status(500).json({ message: 'Error fetching branches', error: err.message });
   }
 };
 

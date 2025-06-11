@@ -1,6 +1,17 @@
 const express = require('express');
 const router = express.Router();
-const { createDocument, editDocument, getDocumentById, getDocuments, addPermission, removePermission, getAuditTrail, rollbackDocument, getDocumentVersions } = require('../controllers/document.controller');
+const { createDocument, 
+    editDocument, 
+    getDocumentById, 
+    getDocuments, 
+    addPermission, 
+    removePermission, 
+    getAuditTrail, 
+    rollbackDocument, 
+    getDocumentVersions, 
+    createBranch,
+    mergeBranch,
+    getBranches } = require('../controllers/document.controller');
 const { protect } = require('../middleware/auth.middleware');
 
 /**
@@ -325,5 +336,115 @@ router.post('/:id/rollback/:version', protect, rollbackDocument);
  *         description: Document not found
  */
 router.get('/:id/versions', protect, getDocumentVersions);
+
+/**
+ * @swagger
+ * /documents/{id}/branches:
+ *   post:
+ *     summary: Create a new branch for a document
+ *     tags: [Documents]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         description: Document ID to branch
+ *         required: true
+ *         schema:
+ *           type: string
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [branchName]
+ *             properties:
+ *               branchName:
+ *                 type: string
+ *     responses:
+ *       201:
+ *         description: Branch created successfully
+ *       400:
+ *         description: Invalid input or branch already exists
+ *       404:
+ *         description: Document not found
+ */
+router.post('/:id/branches', protect, createBranch);
+
+/**
+ * @swagger
+ * /documents/{id}/branches:
+ *   get:
+ *     summary: List all branches of a document
+ *     tags: [Documents]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         description: Document ID
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: List of branches
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 branches:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       name:
+ *                         type: string
+ *                       createdAt:
+ *                         type: string
+ *                         format: date-time
+ *       404:
+ *         description: Document not found
+ */
+router.get('/:id/branches', protect, getBranches);
+
+/**
+ * @swagger
+ * /documents/{id}/branches/merge:
+ *   post:
+ *     summary: Merge a document branch into the main or another branch
+ *     tags: [Documents]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: Document ID
+ *         schema:
+ *           type: string
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [sourceBranch, targetBranch]
+ *             properties:
+ *               sourceBranch:
+ *                 type: string
+ *               targetBranch:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Branch merged successfully
+ *       400:
+ *         description: Merge conflict or invalid branches
+ *       404:
+ *         description: Document or branch not found
+ */
+router.post('/:id/branches/merge', protect, mergeBranch);
 
 module.exports = router;

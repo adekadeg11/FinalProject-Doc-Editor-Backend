@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { register, login } = require('../controllers/auth.controller');
+const { register, login, me } = require('../controllers/auth.controller');
 
 /**
  * @swagger
@@ -67,5 +67,21 @@ router.post('/register', register);
  *         description: Invalid credentials
  */
 router.post('/login', login);
+
+/**
+ * @swagger
+ * /auth/me:
+ *   get:
+ *     summary: Get user from Token
+ *     tags: [Auth]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: User retrieved successfully
+ *       401:
+ *         description: Authorization token is required
+ */
+router.get('/me', me);
 
 module.exports = router;
