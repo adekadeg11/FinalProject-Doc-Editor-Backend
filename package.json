@@ -3,8 +3,9 @@
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
-    "start": "node server.js && npx y-websocket --port 1234",
-    "dev": "node src/app.js",
+    "start:api": "node server.js",
+    "start:yws": "y-websocket-server",
+    "dev": "nodemon server.js",
     "build": "echo 'No build needed'"
   },
   "keywords": [],
