@@ -1,9 +1,9 @@
 const { fork, spawn } = require('child_process');
 const path = require('path');
 
-// Use an absolute path relative to the current file
-const appPath = path.join(__dirname, 'app.js');
-fork(appPath);
+// Start the Express app (server.js)
+const serverPath = path.join(__dirname, '..', 'server.js');
+fork(serverPath);
 
 // Start y-websocket server
 spawn('npx', ['y-websocket', '--port', '5000'], {

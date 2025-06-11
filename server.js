@@ -4,11 +4,11 @@ const app = require('./src/app');
 const http = require('http');
 
 connectDB();
-const PORT = process.env.PORT || 5000;
+const PORT = process.env.PORT || 4000;
 
 // Create HTTP server with Express app
 const server = http.createServer(app);
 
-server.listen(8080, () => {
-  console.log(`Server running on port ${8080}`);
+server.listen(PORT, '0.0.0.0', () => {
+  console.log(`Server is running on port ${PORT}`);
 });
