@@ -41,7 +41,6 @@ exports.me = async (req, res, next) => {
 try{
     const authHeader = req.headers['authorization'];
     const token = authHeader && authHeader.split(' ')[1];
-    console.log(token);
 
     if (!token) {
       res.status(401).json({ message: 'Authorization token required' });

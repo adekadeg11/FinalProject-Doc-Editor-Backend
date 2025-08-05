@@ -58,16 +58,15 @@ exports.createDocument = async (req, res) => {
 exports.editDocument = async (req, res) => {
   try {
     const docId = req.params.id;
-    const { content } = req.body;
+    const { content, title } = req.body;
     const userId = req.user.id;
-
     const document = await Document.findById(docId);
 
     if (!document) return res.status(404).json({ message: 'Document not found' });
 
-    const isOwner = document.owner.equals(req.user._id);
+    const isOwner = document.owner.equals(userId);
     const isEditor = document.permissions.some(
-      (p) => p.user.equals(req.user._id) && p.role === 'editor'
+      (p) => p.user.equals(userId) && p.role === 'editor'
     );
 
     if (!isOwner && !isEditor) {
@@ -80,14 +79,15 @@ exports.editDocument = async (req, res) => {
       editedBy: userId,
       blockchainHash: document.blockchainHash // optional
     });
-
-    document.content = content;
+    
+    document.content = content || document.content; // Update content if provided
+    document.title = title || document.title; // Update title if provided 
     document.version += 1;
     document.auditTrail.push({
       user: req.user.id,
       action: 'edited'
     });
-
+    
     await document.save();
 
     return res.status(200).json({ message: 'Document updated successfully', document });
@@ -175,7 +175,6 @@ exports.addPermission = async (req, res) => {
   const { id } = req.params;
   const { email, role } = req.body;
 
-  console.log("email", email);
 
   const user = await User.findOne({ email: email });
 
